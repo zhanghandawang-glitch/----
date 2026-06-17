@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>私人厨房 · 菜谱记录</title>
+<style>
+/* ===== CSS 变量 ===== */
+:root {
+  --bg: #FFF8E7;
+  --bg-warm: #FFF3D6;
+  --card: #FFFFFF;
+  --text: #4A3728;
+  --text-light: #8B7355;
+  --accent: #FF6B6B;
+  --accent2: #FF9A56;
+  --gold: #E8B44B;
+  --green: #5CB85C;
+  --blue: #5BC0DE;
+  --purple: #9B59B6;
+  --shadow: 0 4px 20px rgba(0,0,0,0.08);
+  --shadow-hover: 0 8px 30px rgba(0,0,0,0.15);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --font-title: 'ZCOOL KuaiLe', 'Ma Shan Zheng', 'Noto Serif SC', cursive, sans-serif;
+  --font-body: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ===== 全局 ===== */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  background-image:
+    radial-gradient(ellipse at 20% 10%, rgba(255,154,86,0.08) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 90%, rgba(232,180,75,0.10) 0%, transparent 60%),
+    radial-gradient(ellipse at 50% 50%, rgba(255,248,231,0) 0%, rgba(255,243,214,0.6) 100%);
+  min-height: 100vh;
+  color: var(--text);
+  overflow-x: hidden;
+}
+
+/* ===== 页面容器 ===== */
+.page { display: none; animation: fadeSlideIn 0.4s ease; }
+.page.active { display: block; }
+
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.85); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-6px); }
+}
+
+/* ===== 模态框覆盖层 ===== */
+.modal-overlay {
+  display: none;
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  justify-content: center;
+  align-items: center;
+}
+.modal-overlay.show { display: flex; }
+
+.modal-box {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 40px 36px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  text-align: center;
+  max-width: 420px;
+  width: 90%;
+  animation: popIn 0.35s ease;
+}
+
+.modal-box .icon-chef { font-size: 60px; margin-bottom: 12px; animation: float 3s ease-in-out infinite; }
+.modal-box h2 { font-family: var(--font-title); font-size: 26px; color: var(--accent); margin-bottom: 8px; }
+.modal-box p  { color: var(--text-light); font-size: 14px; margin-bottom: 24px; }
+
+.modal-box input[type="text"] {
+  width: 100%; padding: 14px 18px;
+  border: 2px solid #F0E6D3; border-radius: var(--radius-sm);
+  font-size: 18px; text-align: center;
+  font-family: var(--font-title);
+  background: #FFFAF2;
+  transition: var(--transition);
+  outline: none;
+}
+.modal-box input[type="text"]:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px rgba(255,107,107,0.12);
+}
+
+.modal-btns { margin-top: 24px; display: flex; gap: 12px; justify-content: center; }
+.modal-btns button {
+  padding: 10px 28px; border: none; border-radius: 25px;
+  font-size: 16px; cursor: pointer; font-weight: 600;
+  transition: var(--transition);
+}
+.btn-confirm { background: var(--accent); color: #fff; }
+.btn-confirm:hover { background: #e55a5a; transform: translateY(-2px); box-shadow: 0 6px 20px rgba(255,107,107,0.4); }
+.btn-skip { background: #F0E6D3; color: var(--text-light); }
+.btn-skip:hover { background: #e0d6c3; }
+
+/* ===== 齿轮按钮 ===== */
+.gear-btn {
+  position: fixed; top: 20px; right: 20px; z-index: 999;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--card); border: 2px solid #F0E6D3;
+  font-size: 22px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: var(--shadow); transition: var(--transition);
+  line-height: 1;
+}
+.gear-btn:hover { transform: rotate(90deg); box-shadow: var(--shadow-hover); border-color: var(--accent); }
+
+/* ===== 主页面 ===== */
+.main-container {
+  max-width: 800px; margin: 0 auto;
+  padding: 60px 24px 40px;
+  text-align: center;
+}
+
+/* 欢迎横幅 */
+.welcome-banner {
+  position: relative;
+  display: inline-block;
+  margin-bottom: 48px;
+}
+
+.welcome-bubble {
+  position: relative;
+  background: var(--card);
+  border-radius: 30px;
+  padding: 30px 44px;
+  box-shadow: var(--shadow);
+  display: inline-block;
+}
+.welcome-bubble::after {
+  content: '';
+  position: absolute; bottom: -14px; left: 50%;
+  transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 16px solid transparent;
+  border-right: 16px solid transparent;
+  border-top: 16px solid var(--card);
+}
+
+.welcome-bubble .greeting {
+  font-family: var(--font-title);
+  font-size: 32px;
+  color: var(--accent);
+  letter-spacing: 2px;
+  background: linear-gradient(135deg, #FF6B6B, #FF9A56);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.welcome-bubble .subtitle {
+  font-size: 14px; color: var(--text-light);
+  margin-top: 6px;
+}
+
+/* 食材装饰 */
+.deco-icons {
+  margin-top: 20px; font-size: 36px;
+  display: flex; justify-content: center; gap: 16px;
+}
+.deco-icons span { animation: float 2.5s ease-in-out infinite; }
+.deco-icons span:nth-child(2) { animation-delay: 0.3s; }
+.deco-icons span:nth-child(3) { animation-delay: 0.6s; }
+.deco-icons span:nth-child(4) { animation-delay: 0.9s; }
+.deco-icons span:nth-child(5) { animation-delay: 1.2s; }
+
+/* 分类区 */
+.categories-section { margin-top: 16px; }
+.categories-section h3 {
+  font-family: var(--font-title);
+  font-size: 20px; color: var(--text-light);
+  margin-bottom: 20px;
+}
+
+.cat-row {
+  display: flex; flex-wrap: wrap; justify-content: center;
+  gap: 16px; margin-bottom: 16px;
+}
+
+.cat-btn {
+  width: 150px; height: 120px;
+  border-radius: var(--radius);
+  border: 2px solid #F0E6D3;
+  background: var(--card);
+  cursor: pointer;
+  transition: var(--transition);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 8px;
+  box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
+}
+.cat-btn::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 3px;
+  transition: var(--transition);
+}
+.cat-btn:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); }
+.cat-btn:hover::before { height: 6px; }
+
+.cat-btn .cat-emoji { font-size: 38px; transition: var(--transition); }
+.cat-btn:hover .cat-emoji { transform: scale(1.15); }
+.cat-btn .cat-label {
+  font-family: var(--font-title);
+  font-size: 18px; color: var(--text);
+}
+.cat-btn .cat-count {
+  font-size: 12px; color: var(--text-light);
+}
+
+.cat-btn.cold::before { background: #5CB85C; }
+.cat-btn.hot::before  { background: #FF6B6B; }
+.cat-btn.soup::before { background: #FF9A56; }
+.cat-btn.drink::before{ background: #5BC0DE; }
+.cat-btn.custom::before{ background: #9B59B6; }
+
+.cat-btn.add-cat {
+  border-style: dashed; border-color: #D4C5A9;
+  background: transparent;
+}
+.cat-btn.add-cat:hover { border-color: var(--purple); background: rgba(155,89,182,0.05); }
+.cat-btn.add-cat .cat-emoji { font-size: 28px; opacity: 0.7; }
+.cat-btn.delete-cat {
+  width: 20px; height: 20px;
+  position: absolute; top: 8px; right: 10px;
+  border-radius: 50%; background: #fee; color: #c0392b;
+  font-size: 14px; line-height: 18px; text-align: center;
+  cursor: pointer; border: none; display: none;
+  z-index: 2;
+}
+.cat-btn:hover .delete-cat { display: block; }
+.cat-btn.delete-cat:hover { background: #fcc; }
+
+/* ===== 菜谱列表页 ===== */
+.list-container {
+  max-width: 900px; margin: 0 auto;
+  padding: 20px 24px 60px;
+}
+
+.list-header {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 24px; flex-wrap: wrap;
+}
+
+.back-btn {
+  width: 40px; height: 40px; border-radius: 50%;
+  border: none; background: var(--card);
+  font-size: 20px; cursor: pointer;
+  box-shadow: var(--shadow); transition: var(--transition);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.back-btn:hover { background: #f5f5f5; transform: scale(1.08); }
+
+.list-header .title {
+  font-family: var(--font-title);
+  font-size: 26px; flex: 1;
+  background: linear-gradient(135deg, #4A3728, #8B7355);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* 工具栏 */
+.toolbar {
+  display: flex; gap: 12px; margin-bottom: 24px;
+  flex-wrap: wrap; align-items: center;
+}
+
+.search-box {
+  flex: 1; min-width: 200px;
+  position: relative;
+}
+.search-box input {
+  width: 100%; padding: 12px 16px 12px 42px;
+  border: 2px solid #F0E6D3; border-radius: 28px;
+  font-size: 15px; background: var(--card);
+  outline: none; transition: var(--transition);
+}
+.search-box input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px rgba(255,107,107,0.08);
+}
+.search-box .search-icon {
+  position: absolute; left: 16px; top: 50%;
+  transform: translateY(-50%); font-size: 18px;
+  opacity: 0.5;
+}
+
+.sort-select {
+  padding: 12px 32px 12px 16px;
+  border: 2px solid #F0E6D3; border-radius: 28px;
+  font-size: 14px; background: var(--card);
+  color: var(--text); cursor: pointer;
+  outline: none; transition: var(--transition);
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238B7355' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+.sort-select:focus { border-color: var(--accent); }
+
+.add-recipe-btn {
+  padding: 12px 24px; border: none; border-radius: 28px;
+  background: var(--accent); color: #fff;
+  font-size: 15px; font-weight: 600; cursor: pointer;
+  transition: var(--transition); white-space: nowrap;
+}
+.add-recipe-btn:hover {
+  background: #e55a5a; transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(255,107,107,0.35);
+}
+
+/* 菜谱卡片网格 */
+.recipe-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 20px;
+  max-height: 540px; overflow-y: auto;
+  padding: 4px 4px 16px;
+  scroll-behavior: smooth;
+}
+.recipe-grid::-webkit-scrollbar { width: 6px; }
+.recipe-grid::-webkit-scrollbar-track { background: transparent; }
+.recipe-grid::-webkit-scrollbar-thumb { background: #E0D0B0; border-radius: 3px; }
+
+.recipe-card {
+  background: var(--card); border-radius: var(--radius);
+  overflow: hidden; box-shadow: var(--shadow);
+  cursor: pointer; transition: var(--transition);
+  position: relative;
+}
+.recipe-card:hover {
+  transform: translateY(-4px); box-shadow: var(--shadow-hover);
+}
+
+.recipe-card .card-img {
+  width: 100%; height: 160px;
+  object-fit: cover;
+  background: linear-gradient(135deg, #FFF3D6, #FFE8C0);
+}
+
+.recipe-card .card-img-placeholder {
+  width: 100%; height: 160px;
+  background: linear-gradient(135deg, #FFF3D6, #FFE8C0);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 50px;
+}
+
+.recipe-card .card-body { padding: 14px 16px; }
+
+.recipe-card .card-title {
+  font-family: var(--font-title);
+  font-size: 18px; margin-bottom: 8px;
+}
+
+.badges { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.badge {
+  display: inline-block; padding: 4px 12px;
+  border-radius: 20px; font-size: 12px;
+  font-weight: 700; color: #fff; letter-spacing: 1px;
+}
+.badge-cuisine-lu  { background: #E74C3C; }
+.badge-cuisine-chuan{ background: #E67E22; }
+.badge-cuisine-su  { background: #27AE60; }
+.badge-cuisine-yue { background: #2980B9; }
+.badge-cuisine-min { background: #8E44AD; }
+.badge-cuisine-zhe { background: #1ABC9C; }
+.badge-cuisine-xiang{background: #D35400; }
+.badge-cuisine-hui { background: #16A085; }
+.badge-cuisine-default{ background: #7F8C8D; }
+
+.badge-method-chao { background: #E74C3C; }
+.badge-method-dun  { background: #E67E22; }
+.badge-method-zhu  { background: #3498DB; }
+.badge-method-ban  { background: #27AE60; }
+.badge-method-zha  { background: #F39C12; }
+.badge-method-shao { background: #C0392B; }
+.badge-method-zheng{ background: #1ABC9C; }
+.badge-method-tiao { background: #9B59B6; }
+.badge-method-kao  { background: #D35400; }
+.badge-method-men  { background: #7F8C8D; }
+.badge-method-lu   { background: #2C3E50; }
+.badge-method-default{ background: #95A5A6; }
+
+.no-recipes {
+  text-align: center; padding: 60px 20px;
+  color: var(--text-light); grid-column: 1 / -1;
+}
+.no-recipes .empty-icon { font-size: 64px; margin-bottom: 16px; opacity: 0.6; }
+.no-recipes p { font-size: 16px; }
+
+/* ===== 菜谱详情页 ===== */
+.detail-container {
+  max-width: 700px; margin: 0 auto;
+  padding: 20px 24px 60px;
+}
+
+.detail-header {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 24px;
+}
+
+.detail-header .back-btn { flex-shrink: 0; }
+
+.detail-card {
+  background: var(--card); border-radius: var(--radius);
+  box-shadow: var(--shadow); overflow: hidden;
+}
+
+.detail-img {
+  width: 100%; max-height: 320px; object-fit: cover;
+  background: linear-gradient(135deg, #FFF3D6, #FFE8C0);
+}
+.detail-img-placeholder {
+  width: 100%; height: 220px;
+  background: linear-gradient(135deg, #FFF3D6, #FFE8C0);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 80px;
+}
+
+.detail-body { padding: 24px; }
+
+.detail-title-row {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 16px; flex-wrap: wrap;
+}
+.detail-title-row .detail-name {
+  font-family: var(--font-title);
+  font-size: 28px; flex: 1;
+}
+
+.detail-meta { margin-bottom: 24px; }
+
+.detail-meta .meta-row {
+  display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;
+}
+.meta-label {
+  font-size: 13px; color: var(--text-light);
+  margin-bottom: 4px; font-weight: 600;
+}
+
+.detail-section {
+  margin-bottom: 24px; padding-top: 20px;
+  border-top: 1px solid #F0E6D3;
+}
+.detail-section h4 {
+  font-family: var(--font-title);
+  font-size: 18px; margin-bottom: 12px;
+  color: var(--accent);
+}
+
+.ingredient-table {
+  width: 100%; border-collapse: collapse;
+}
+.ingredient-table th, .ingredient-table td {
+  padding: 10px 12px; text-align: left;
+  border-bottom: 1px solid #F0E6D3;
+  font-size: 14px;
+}
+.ingredient-table th {
+  background: #FFFAF2; font-weight: 600;
+  color: var(--text-light); font-size: 12px;
+  text-transform: uppercase; letter-spacing: 1px;
+}
+
+.step-list { list-style: none; padding: 0; }
+.step-list li {
+  display: flex; gap: 14px; align-items: flex-start;
+  padding: 12px 0; border-bottom: 1px solid #F0E6D3;
+}
+.step-num {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: var(--accent); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 13px; flex-shrink: 0;
+}
+.step-text { flex: 1; padding-top: 4px; font-size: 15px; line-height: 1.6; }
+
+.detail-actions {
+  display: flex; gap: 12px; padding: 24px;
+  border-top: 1px solid #F0E6D3;
+  flex-wrap: wrap;
+}
+
+.btn-edit {
+  padding: 12px 28px; border: 2px solid var(--accent);
+  background: #fff; color: var(--accent);
+  border-radius: 25px; font-size: 15px; font-weight: 600;
+  cursor: pointer; transition: var(--transition);
+}
+.btn-edit:hover { background: #fff5f5; }
+
+.btn-delete {
+  padding: 12px 28px; border: 2px solid #e0e0e0;
+  background: #fff; color: #999;
+  border-radius: 25px; font-size: 15px; font-weight: 600;
+  cursor: pointer; transition: var(--transition);
+}
+.btn-delete:hover { border-color: #e74c3c; color: #e74c3c; background: #fff5f5; }
+
+/* ===== 添加/编辑菜谱页 ===== */
+.form-container {
+  max-width: 700px; margin: 0 auto;
+  padding: 20px 24px 60px;
+}
+
+.form-header {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 24px;
+}
+
+.form-card {
+  background: var(--card); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 28px;
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+.form-group label {
+  display: block; font-weight: 700; font-size: 14px;
+  color: var(--text-light); margin-bottom: 8px;
+}
+.form-group label .required { color: var(--accent); }
+
+.form-group input[type="text"],
+.form-group input[type="number"],
+.form-group textarea,
+.form-group select {
+  width: 100%; padding: 12px 16px;
+  border: 2px solid #F0E6D3; border-radius: var(--radius-sm);
+  font-size: 15px; font-family: var(--font-body);
+  background: #FFFAF2; outline: none;
+  transition: var(--transition);
+}
+.form-group input:focus,
+.form-group textarea:focus,
+.form-group select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px rgba(255,107,107,0.08);
+}
+.form-group textarea { min-height: 80px; resize: vertical; }
+
+.form-row { display: flex; gap: 12px; }
+.form-row .form-group { flex: 1; }
+
+/* 图片上传 */
+.image-upload-area {
+  border: 2px dashed #E0D0B0; border-radius: var(--radius-sm);
+  padding: 30px; text-align: center; cursor: pointer;
+  transition: var(--transition); background: #FFFAF2;
+}
+.image-upload-area:hover {
+  border-color: var(--accent);
+  background: rgba(255,107,107,0.04);
+}
+.image-upload-area .upload-icon { font-size: 44px; margin-bottom: 8px; }
+.image-upload-area p { color: var(--text-light); font-size: 14px; }
+.image-upload-area img {
+  max-width: 100%; max-height: 200px; border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+}
+
+/* 动态列表（食材/调料/步骤） */
+.dynamic-list { }
+.dynamic-list .list-item {
+  display: flex; gap: 8px; margin-bottom: 8px; align-items: center;
+}
+.dynamic-list .list-item input {
+  padding: 10px 12px; border: 2px solid #F0E6D3;
+  border-radius: var(--radius-sm); font-size: 14px;
+  background: #FFFAF2; outline: none; flex: 1;
+  transition: var(--transition);
+}
+.dynamic-list .list-item input:focus { border-color: var(--accent); }
+.dynamic-list .list-item .item-remove {
+  width: 34px; height: 34px; border-radius: 50%;
+  border: none; background: #fee; color: #c0392b;
+  font-size: 16px; cursor: pointer; flex-shrink: 0;
+  transition: var(--transition);
+}
+.dynamic-list .list-item .item-remove:hover { background: #fcc; }
+
+.add-item-btn {
+  padding: 8px 18px; border: 2px dashed #D4C5A9;
+  background: transparent; border-radius: 20px;
+  font-size: 13px; color: var(--text-light);
+  cursor: pointer; transition: var(--transition);
+  margin-top: 4px;
+}
+.add-item-btn:hover {
+  border-color: var(--accent); color: var(--accent);
+  background: rgba(255,107,107,0.04);
+}
+
+/* 表单操作按钮 */
+.form-actions {
+  display: flex; gap: 12px; margin-top: 28px;
+  padding-top: 24px; border-top: 1px solid #F0E6D3;
+  justify-content: flex-end;
+}
+
+.btn-save {
+  padding: 14px 36px; border: none; border-radius: 28px;
+  background: var(--accent); color: #fff;
+  font-size: 16px; font-weight: 700; cursor: pointer;
+  transition: var(--transition);
+}
+.btn-save:hover {
+  background: #e55a5a; transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(255,107,107,0.4);
+}
+
+.btn-cancel {
+  padding: 14px 28px; border: 2px solid #F0E6D3;
+  background: #fff; color: var(--text-light);
+  border-radius: 28px; font-size: 15px; font-weight: 600;
+  cursor: pointer; transition: var(--transition);
+}
+.btn-cancel:hover { background: #f9f9f9; }
+
+/* ===== Toast 提示 ===== */
+.toast {
+  position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
+  background: var(--card); color: var(--text);
+  padding: 14px 28px; border-radius: 28px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+  font-weight: 600; font-size: 14px; z-index: 2000;
+  animation: popIn 0.3s ease;
+}
+
+/* ===== 响应式 ===== */
+@media (max-width: 640px) {
+  .welcome-bubble .greeting { font-size: 22px; }
+  .cat-btn { width: 130px; height: 100px; }
+  .cat-btn .cat-emoji { font-size: 30px; }
+  .cat-btn .cat-label { font-size: 15px; }
+  .recipe-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+  .toolbar { flex-direction: column; }
+  .detail-title-row { flex-direction: column; align-items: flex-start; }
+  .form-row { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+
+<!-- ==================== 名字输入模态框 ==================== -->
+<div class="modal-overlay" id="nameModal">
+  <div class="modal-box">
+    <div class="icon-chef">👨‍🍳</div>
+    <h2>欢迎来到你的私人厨房！</h2>
+    <p>告诉我，主人你的名字是什么？<br><small>以后随时可以点击右上角 ⚙️ 修改哦～</small></p>
+    <input type="text" id="nameInput" placeholder="请输入你的名字..." maxlength="20" autocomplete="off">
+    <div class="modal-btns">
+      <button class="btn-skip" onclick="closeNameModal()">先跳过</button>
+      <button class="btn-confirm" onclick="saveName()">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 主页面 ==================== -->
+<div class="page active" id="mainPage">
+  <button class="gear-btn" onclick="openNameModal()" title="修改名字">⚙️</button>
+
+  <div class="main-container">
+    <div class="welcome-banner">
+      <div class="welcome-bubble">
+        <div class="greeting" id="welcomeGreeting">欢迎来到私人厨房！</div>
+        <div class="subtitle">📝 记录每一次下厨的小确幸</div>
+      </div>
+    </div>
+
+    <div class="deco-icons">
+      <span>🥬</span><span>🥩</span><span>🍳</span><span>🧂</span><span>🍽️</span>
+    </div>
+
+    <div class="categories-section">
+      <h3>🍴 今天想做什么菜？</h3>
+      <div class="cat-row" id="catRow1"></div>
+      <div class="cat-row" id="catRow2"></div>
+    </div>
+
+    <!-- 自定义分类添加区 -->
+    <div style="margin-top:12px;" id="customCatSection">
+      <button class="cat-btn add-cat" onclick="addCustomCategory()" title="添加自定义分类">
+        <span class="cat-emoji">➕</span>
+        <span class="cat-label" style="font-size:14px;">自定义分类</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 菜谱列表页 ==================== -->
+<div class="page" id="listPage">
+  <div class="list-container">
+    <div class="list-header">
+      <button class="back-btn" onclick="goToMain()" title="返回">←</button>
+      <span class="title" id="listTitle">菜谱列表</span>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="搜索菜谱名称..." oninput="renderRecipeList()">
+      </div>
+      <select class="sort-select" id="sortSelect" onchange="renderRecipeList()">
+        <option value="time-desc">🕐 按创建时间（新→旧）</option>
+        <option value="time-asc">🕐 按创建时间（旧→新）</option>
+        <option value="alpha-asc">🔤 按首字母（A→Z）</option>
+        <option value="alpha-desc">🔤 按首字母（Z→A）</option>
+      </select>
+      <button class="add-recipe-btn" id="listAddBtn" onclick="goToAddRecipe()">＋ 添加菜谱</button>
+    </div>
+
+    <div class="recipe-grid" id="recipeGrid"></div>
+  </div>
+</div>
+
+<!-- ==================== 菜谱详情页 ==================== -->
+<div class="page" id="detailPage">
+  <div class="detail-container">
+    <div class="detail-header">
+      <button class="back-btn" onclick="goToListFromDetail()" title="返回列表">←</button>
+    </div>
+    <div class="detail-card" id="detailCard"></div>
+  </div>
+</div>
+
+<!-- ==================== 添加/编辑菜谱页 ==================== -->
+<div class="page" id="formPage">
+  <div class="form-container">
+    <div class="form-header">
+      <button class="back-btn" onclick="goBackFromForm()" title="返回">←</button>
+      <span class="title" id="formTitle" style="font-family:var(--font-title);font-size:24px;">添加菜谱</span>
+    </div>
+    <div class="form-card" id="formCard"></div>
+  </div>
+</div>
+
+<script>
+// ==================== 数据层 ====================
+const DEFAULT_RECIPES = [
+  // 热菜
+  { id:'r1', name:'宫保鸡丁', category:'热菜', cuisine:'鲁', cookingMethod:'炒',
+    image:'', ingredients:[{name:'鸡胸肉',amount:'300',unit:'克'},{name:'花生米',amount:'100',unit:'克'},{name:'黄瓜',amount:'1',unit:'根'},{name:'干辣椒',amount:'8',unit:'个'},{name:'葱白',amount:'2',unit:'段'}],
+    seasonings:[{name:'生抽',amount:'2',unit:'勺'},{name:'醋',amount:'1',unit:'勺'},{name:'白糖',amount:'1',unit:'勺'},{name:'淀粉',amount:'1',unit:'勺'},{name:'花椒',amount:'1',unit:'小勺'},{name:'盐',amount:'适量',unit:''}],
+    steps:['鸡胸肉切丁，加入少许生抽、淀粉抓匀腌制15分钟','黄瓜切丁，葱白切段，干辣椒剪成小段','调一碗料汁：生抽+醋+白糖+淀粉+少许水搅匀','热锅凉油，小火炸花生米至酥脆，捞出备用','锅中留底油，放入花椒和干辣椒爆香','倒入鸡丁大火翻炒至变色断生','加入葱段、黄瓜丁翻炒均匀','倒入料汁快速翻炒，汤汁收浓后加入花生米翻匀出锅'],
+    notes:'鸡丁要提前腌制，翻炒时火要大、动作要快，才能保持鸡肉嫩滑。', createdAt:1700000000 },
+  { id:'r2', name:'麻婆豆腐', category:'热菜', cuisine:'川', cookingMethod:'烧',
+    image:'', ingredients:[{name:'嫩豆腐',amount:'1',unit:'块'},{name:'猪肉末',amount:'100',unit:'克'},{name:'蒜苗',amount:'2',unit:'根'}],
+    seasonings:[{name:'郫县豆瓣酱',amount:'2',unit:'勺'},{name:'花椒粉',amount:'1',unit:'小勺'},{name:'生抽',amount:'1',unit:'勺'},{name:'淀粉',amount:'1',unit:'勺'},{name:'姜末',amount:'少许',unit:''},{name:'蒜末',amount:'少许',unit:''}],
+    steps:['豆腐切成2厘米方块，放入加了盐的热水中焯2分钟捞出','锅中倒油烧热，下肉末炒至变色出油','加入豆瓣酱炒出红油，放入姜末蒜末炒香','加入适量清水，放入生抽，烧开','轻轻放入豆腐块，中小火烧5分钟入味','淀粉加水调成芡汁，淋入锅中轻轻推动','汤汁浓稠后撒入蒜苗段，出锅装盘','最后撒上花椒粉即可'], notes:'豆腐焯水可以去腥并使其不易碎；翻动时要轻推而非翻炒。', createdAt:1700086400 },
+  { id:'r3', name:'红烧肉', category:'热菜', cuisine:'苏', cookingMethod:'炖',
+    image:'', ingredients:[{name:'五花肉',amount:'500',unit:'克'},{name:'鸡蛋',amount:'4',unit:'个'}],
+    seasonings:[{name:'冰糖',amount:'30',unit:'克'},{name:'生抽',amount:'2',unit:'勺'},{name:'老抽',amount:'1',unit:'勺'},{name:'料酒',amount:'3',unit:'勺'},{name:'八角',amount:'2',unit:'个'},{name:'桂皮',amount:'1',unit:'小块'},{name:'香叶',amount:'2',unit:'片'},{name:'姜',amount:'4',unit:'片'},{name:'葱',amount:'2',unit:'段'}],
+    steps:['五花肉切3厘米方块，冷水下锅加料酒焯水去腥，捞出洗净','锅中少许油，小火将冰糖炒至枣红色起泡','倒入肉块快速翻炒，使均匀裹上糖色','加入生抽、老抽翻炒上色','加入没过肉的热水，放入八角、桂皮、香叶、姜片、葱段','大火烧开后转小火，盖盖炖40分钟','加入煮熟剥壳的鸡蛋，继续炖20分钟','开大火收汁至汤汁浓稠包裹肉块即可'],
+    notes:'炒糖色是灵魂步骤，小火慢炒、注意不要炒糊变苦；一定要用热水炖煮。', createdAt:1700172800 },
+  { id:'r4', name:'糖醋里脊', category:'热菜', cuisine:'鲁', cookingMethod:'炸',
+    image:'', ingredients:[{name:'猪里脊肉',amount:'300',unit:'克'},{name:'鸡蛋',amount:'1',unit:'个'}],
+    seasonings:[{name:'番茄酱',amount:'3',unit:'勺'},{name:'白醋',amount:'2',unit:'勺'},{name:'白糖',amount:'2',unit:'勺'},{name:'淀粉',amount:'适量',unit:''},{name:'面粉',amount:'适量',unit:''},{name:'盐',amount:'少许',unit:''},{name:'料酒',amount:'1',unit:'勺'}],
+    steps:['里脊肉切成1厘米粗的条，加料酒、盐腌制10分钟','鸡蛋打散，加入面粉和淀粉调成糊状','肉条裹上面糊，逐条下入六成热的油中炸至金黄捞出','油温升高后复炸一次使外壳更酥脆','另起锅，少许油加入番茄酱炒出红油','加入白糖、白醋和少许水，煮至浓稠','倒入炸好的里脊肉条快速翻炒均匀','撒上白芝麻出锅装盘'], notes:'复炸是关键，第一次炸熟、第二次炸酥；糖醋汁比例可按个人口味调整。', createdAt:1700259200 },
+  // 凉菜
+  { id:'r5', name:'拍黄瓜', category:'凉菜', cuisine:'鲁', cookingMethod:'拌',
+    image:'', ingredients:[{name:'黄瓜',amount:'2',unit:'根'},{name:'大蒜',amount:'3',unit:'瓣'},{name:'香菜',amount:'少许',unit:''}],
+    seasonings:[{name:'生抽',amount:'2',unit:'勺'},{name:'陈醋',amount:'1',unit:'勺'},{name:'芝麻油',amount:'1',unit:'勺'},{name:'盐',amount:'适量',unit:''},{name:'白糖',amount:'少许',unit:''},{name:'辣椒油',amount:'1',unit:'勺'}],
+    steps:['黄瓜洗净，用刀面拍碎后切成段','大蒜剁成蒜末，香菜切段','将黄瓜放入大碗，加入蒜末','依次加入生抽、陈醋、盐、白糖、芝麻油、辣椒油','充分拌匀，静置5分钟入味','装盘后撒上香菜点缀'], notes:'用刀面拍黄瓜而非直接切，断面不规则更容易入味。', createdAt:1700345600 },
+  { id:'r6', name:'凉拌木耳', category:'凉菜', cuisine:'川', cookingMethod:'拌',
+    image:'', ingredients:[{name:'干木耳',amount:'50',unit:'克'},{name:'洋葱',amount:'半个',unit:''},{name:'红椒',amount:'1',unit:'个'},{name:'香菜',amount:'适量',unit:''}],
+    seasonings:[{name:'生抽',amount:'2',unit:'勺'},{name:'陈醋',amount:'2',unit:'勺'},{name:'芝麻油',amount:'1',unit:'勺'},{name:'蒜末',amount:'适量',unit:''},{name:'盐',amount:'适量',unit:''},{name:'白糖',amount:'少许',unit:''},{name:'辣椒油',amount:'1',unit:'勺'}],
+    steps:['干木耳提前温水泡发2小时，洗净去蒂撕成小朵','锅中水烧开，放入木耳焯水2分钟，捞出过凉开水','洋葱切丝，红椒切丝，香菜切段','将木耳、洋葱丝、红椒丝放入大碗','加入蒜末和所有调料','充分拌匀，放入冰箱冷藏30分钟更佳'], notes:'木耳泡发后要充分清洗；焯水后过凉开水保持爽脆口感。', createdAt:1700432000 },
+  { id:'r7', name:'蒜泥白肉', category:'凉菜', cuisine:'川', cookingMethod:'煮',
+    image:'', ingredients:[{name:'猪后腿肉',amount:'300',unit:'克'},{name:'黄瓜',amount:'1',unit:'根'},{name:'大蒜',amount:'6',unit:'瓣'}],
+    seasonings:[{name:'生抽',amount:'3',unit:'勺'},{name:'辣椒油',amount:'2',unit:'勺'},{name:'花椒油',amount:'1',unit:'勺'},{name:'白糖',amount:'少许',unit:''},{name:'芝麻',amount:'适量',unit:''}],
+    steps:['猪肉冷水下锅，加姜片、料酒煮至筷子能轻松插入，约25分钟','捞出晾凉后切成薄片，越薄越好','黄瓜切薄片铺在盘底','大蒜捣成蒜泥，加少许凉开水调开','蒜泥中加入生抽、辣椒油、花椒油、白糖调成酱汁','白肉片整齐码在黄瓜上','淋上酱汁，撒上芝麻即可'], notes:'肉要煮透放凉再切，可以放入冰箱冷藏一会儿更容易切薄。', createdAt:1700518400 },
+  // 汤品
+  { id:'r8', name:'番茄蛋汤', category:'汤品', cuisine:'粤', cookingMethod:'煮',
+    image:'', ingredients:[{name:'番茄',amount:'2',unit:'个'},{name:'鸡蛋',amount:'2',unit:'个'},{name:'葱花',amount:'少许',unit:''}],
+    seasonings:[{name:'盐',amount:'适量',unit:''},{name:'白糖',amount:'少许',unit:''},{name:'香油',amount:'几滴',unit:''},{name:'白胡椒粉',amount:'少许',unit:''}],
+    steps:['番茄顶端划十字，用开水烫一下去皮，切成小块','鸡蛋打散加少许盐搅匀','锅中少许油，放入番茄块中火翻炒出汁','加入适量清水，大火烧开','加盐和少许白糖调味','转小火，沿筷子缓缓淋入蛋液','蛋花浮起后立即关火','撒上葱花、白胡椒粉，淋几滴香油出锅'], notes:'蛋液要沿着筷子慢慢倒入，这样形成的蛋花更加漂亮细腻。', createdAt:1700604800 },
+  { id:'r9', name:'酸辣汤', category:'汤品', cuisine:'川', cookingMethod:'煮',
+    image:'', ingredients:[{name:'猪里脊肉',amount:'100',unit:'克'},{name:'豆腐',amount:'半块',unit:''},{name:'木耳',amount:'30',unit:'克'},{name:'鸡蛋',amount:'1',unit:'个'},{name:'香菇',amount:'3',unit:'朵'}],
+    seasonings:[{name:'陈醋',amount:'3',unit:'勺'},{name:'白胡椒粉',amount:'2',unit:'小勺'},{name:'生抽',amount:'1',unit:'勺'},{name:'盐',amount:'适量',unit:''},{name:'淀粉',amount:'2',unit:'勺'},{name:'香油',amount:'适量',unit:''}],
+    steps:['里脊肉切细丝，加少许料酒、淀粉抓匀','豆腐切细丝，木耳和香菇泡发后切丝','锅中水烧开，依次放入肉丝、香菇丝、木耳丝煮3分钟','加入豆腐丝，加生抽、盐调味','淀粉加水调成芡汁，淋入锅中搅匀','鸡蛋打散淋入锅中形成蛋花','关火后加入陈醋、白胡椒粉、香油搅匀即可'], notes:'醋和胡椒粉要最后关火后加入，这样酸辣味最鲜亮不挥发。', createdAt:1700691200 },
+  { id:'r10', name:'冬瓜排骨汤', category:'汤品', cuisine:'粤', cookingMethod:'炖',
+    image:'', ingredients:[{name:'排骨',amount:'400',unit:'克'},{name:'冬瓜',amount:'500',unit:'克'},{name:'枸杞',amount:'10',unit:'粒'},{name:'姜',amount:'3',unit:'片'}],
+    seasonings:[{name:'盐',amount:'适量',unit:''},{name:'料酒',amount:'2',unit:'勺'}],
+    steps:['排骨冷水下锅，加料酒焯水去血沫，捞出洗净','冬瓜去皮去瓤，切成大块','砂锅中加入排骨、姜片和足量清水','大火烧开后转小火炖40分钟','加入冬瓜块继续炖15分钟至冬瓜透明','加盐调味，撒入枸杞再煮2分钟即可'], notes:'冬瓜不要太早放，否则会炖化掉；排骨汤要一次加足水，中途不加水。', createdAt:1700777600 },
+  // 饮品
+  { id:'r11', name:'柠檬水', category:'饮品', cuisine:'自制', cookingMethod:'调',
+    image:'', ingredients:[{name:'柠檬',amount:'2',unit:'个'},{name:'蜂蜜',amount:'3',unit:'勺'},{name:'薄荷叶',amount:'几片',unit:''},{name:'冰块',amount:'适量',unit:''}],
+    seasonings:[{name:'盐',amount:'少许',unit:''}],
+    steps:['柠檬用盐搓洗表面，冲洗干净','一个柠檬切片，一个柠檬榨汁','杯中放入柠檬片和柠檬汁','加入蜂蜜和适量凉白开或苏打水搅匀','加入冰块，放几片薄荷叶装饰'], notes:'柠檬用盐搓洗可以去除果蜡和苦味；水温不要超过60度以保留蜂蜜营养。', createdAt:1700864000 },
+  { id:'r12', name:'酸梅汤', category:'饮品', cuisine:'自制', cookingMethod:'煮',
+    image:'', ingredients:[{name:'乌梅',amount:'10',unit:'颗'},{name:'山楂干',amount:'20',unit:'克'},{name:'甘草',amount:'5',unit:'片'},{name:'桂花',amount:'少许',unit:''}],
+    seasonings:[{name:'冰糖',amount:'80',unit:'克'}],
+    steps:['乌梅、山楂干、甘草用清水冲洗一下','放入锅中加约2升清水，浸泡30分钟','大火烧开后转小火煮40分钟','加入冰糖搅拌至融化，再煮5分钟','用纱布或滤网过滤掉渣','晾凉后放入冰箱冷藏','喝时撒少许干桂花增香'], notes:'乌梅要选烟熏乌梅风味更足；冰镇后口感最佳，夏天解暑神器。', createdAt:1700950400 }
+];
+
+const DEFAULT_CATEGORIES = ['凉菜', '热菜', '汤品', '饮品'];
+
+function loadData() {
+  let recipes = localStorage.getItem('recipes');
+  if (!recipes) {
+    localStorage.setItem('recipes', JSON.stringify(DEFAULT_RECIPES));
+    recipes = JSON.stringify(DEFAULT_RECIPES);
+  }
+  let categories = localStorage.getItem('customCategories');
+  if (!categories) {
+    localStorage.setItem('customCategories', JSON.stringify(DEFAULT_CATEGORIES));
+    categories = JSON.stringify(DEFAULT_CATEGORIES);
+  }
+  return {
+    recipes: JSON.parse(recipes),
+    categories: JSON.parse(categories),
+    user: JSON.parse(localStorage.getItem('user') || 'null')
+  };
+}
+
+function saveRecipes(recipes) { localStorage.setItem('recipes', JSON.stringify(recipes)); }
+function saveCategories(cats) { localStorage.setItem('customCategories', JSON.stringify(cats)); }
+function saveUser(user) { localStorage.setItem('user', JSON.stringify(user)); }
+
+function genId() { return 'r' + Date.now() + '_' + Math.random().toString(36).slice(2,8); }
+
+// ==================== 数据状态 ====================
+let DATA = loadData();
+let currentCategory = null;
+let currentRecipeId = null;
+let editingRecipe = null; // null=add mode, object=edit mode
+let previousPage = null;  // track where we came from for back navigation
+
+// ==================== Toast 提示 ====================
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; t.style.transition='opacity 0.4s'; }, 1800);
+  setTimeout(() => t.remove(), 2300);
+}
+
+// ==================== 页面导航 ====================
+function showPage(pageId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(pageId).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ==================== 名字模态框 ====================
+function openNameModal() {
+  const input = document.getElementById('nameInput');
+  input.value = DATA.user ? DATA.user.name : '';
+  document.getElementById('nameModal').classList.add('show');
+  setTimeout(() => input.focus(), 200);
+}
+
+function closeNameModal() {
+  document.getElementById('nameModal').classList.remove('show');
+  // 首次关闭且无名字时显示默认
+  updateWelcome();
+}
+
+function saveName() {
+  const name = document.getElementById('nameInput').value.trim();
+  if (name) {
+    DATA.user = { name: name };
+    saveUser(DATA.user);
+    updateWelcome();
+    showToast('✅ 主人名字已设置：' + name);
+  }
+  document.getElementById('nameModal').classList.remove('show');
+}
+
+function updateWelcome() {
+  const name = DATA.user ? DATA.user.name : '主人';
+  document.getElementById('welcomeGreeting').textContent = '欢迎来到' + name + '私人厨房！';
+}
+
+// ==================== 主页面 ====================
+function renderCategories() {
+  const fixedCats = DATA.categories.slice(0, 4); // 前4个固定
+  const customCats = DATA.categories.slice(4);
+
+  const typeMap = { '凉菜':'cold', '热菜':'hot', '汤品':'soup', '饮品':'drink' };
+  const emojiMap = { '凉菜':'🥒', '热菜':'🔥', '汤品':'🍲', '饮品':'🍹' };
+
+  // 第一行：前4个固定
+  const row1 = document.getElementById('catRow1');
+  row1.innerHTML = fixedCats.map(cat => {
+    const count = DATA.recipes.filter(r => r.category === cat).length;
+    const cls = typeMap[cat] || 'custom';
+    const emoji = emojiMap[cat] || '📋';
+    return `<button class="cat-btn ${cls}" onclick="goToList('${cat}')">
+      ${cat === '凉菜' || cat === '热菜' || cat === '汤品' || cat === '饮品' ? '' : `<span class="delete-cat" onclick="event.stopPropagation();deleteCategory('${cat}')">×</span>`}
+      <span class="cat-emoji">${emoji}</span>
+      <span class="cat-label">${cat}</span>
+      <span class="cat-count">${count} 道菜谱</span>
+    </button>`;
+  }).join('');
+
+  // 第二行：自定义分类（从第5个开始）
+  const row2 = document.getElementById('catRow2');
+  row2.innerHTML = customCats.map(cat => {
+    const count = DATA.recipes.filter(r => r.category === cat).length;
+    return `<button class="cat-btn custom" onclick="goToList('${cat}')">
+      <span class="delete-cat" onclick="event.stopPropagation();deleteCategory('${cat}')">×</span>
+      <span class="cat-emoji">📋</span>
+      <span class="cat-label">${cat}</span>
+      <span class="cat-count">${count} 道菜谱</span>
+    </button>`;
+  }).join('');
+}
+
+function addCustomCategory() {
+  const name = prompt('请输入新分类名称（如：烘焙、烧烤、面点等）：');
+  if (!name || !name.trim()) return;
+  const trimmed = name.trim();
+  if (DATA.categories.includes(trimmed)) {
+    showToast('⚠️ 该分类已存在'); return;
+  }
+  DATA.categories.push(trimmed);
+  saveCategories(DATA.categories);
+  renderCategories();
+  showToast('✅ 已添加分类：' + trimmed);
+}
+
+function deleteCategory(cat) {
+  // 不允许删除默认的4个分类
+  if (['凉菜','热菜','汤品','饮品'].includes(cat)) {
+    showToast('⚠️ 默认分类不可删除'); return;
+  }
+  if (!confirm(`确定要删除分类「${cat}」吗？\n该分类下的菜谱不会被删除，但需要重新分配分类。`)) return;
+  DATA.categories = DATA.categories.filter(c => c !== cat);
+  saveCategories(DATA.categories);
+  // 把该分类下的菜谱移到"热菜"
+  DATA.recipes.forEach(r => { if (r.category === cat) r.category = '热菜'; });
+  saveRecipes(DATA.recipes);
+  renderCategories();
+  showToast('已删除分类：' + cat + '（菜谱已移至热菜）');
+}
+
+// ==================== 菜谱列表页 ====================
+function goToList(category) {
+  currentCategory = category;
+  previousPage = 'main';
+  showPage('listPage');
+  document.getElementById('listTitle').textContent = category + ' · 菜谱列表';
+  document.getElementById('searchInput').value = '';
+  document.getElementById('sortSelect').value = 'time-desc';
+  document.getElementById('listAddBtn').onclick = () => goToAddRecipe(category);
+  renderRecipeList();
+}
+
+function goToListFromDetail() {
+  if (currentCategory) {
+    goToList(currentCategory);
+  } else {
+    goToMain();
+  }
+}
+
+function renderRecipeList() {
+  const searchTerm = document.getElementById('searchInput').value.trim().toLowerCase();
+  const sortBy = document.getElementById('sortSelect').value;
+
+  // 过滤
+  let filtered = DATA.recipes.filter(r => r.category === currentCategory);
+  if (searchTerm) {
+    filtered = filtered.filter(r => r.name.toLowerCase().includes(searchTerm));
+  }
+
+  // 排序
+  switch(sortBy) {
+    case 'time-desc':  filtered.sort((a,b) => b.createdAt - a.createdAt); break;
+    case 'time-asc':   filtered.sort((a,b) => a.createdAt - b.createdAt); break;
+    case 'alpha-asc':  filtered.sort((a,b) => a.name.localeCompare(b.name, 'zh')); break;
+    case 'alpha-desc': filtered.sort((a,b) => b.name.localeCompare(a.name, 'zh')); break;
+  }
+
+  const grid = document.getElementById('recipeGrid');
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="no-recipes">
+      <div class="empty-icon">📭</div>
+      <p>${searchTerm ? '没有找到匹配的菜谱，试试其他关键词吧～' : '这个分类下还没有菜谱，点击上方按钮添加吧！'}</p>
+    </div>`;
+  } else {
+    grid.innerHTML = filtered.map(r => {
+      const cuisineCls = 'badge-cuisine-' + (['鲁','川','苏','粤','闽','浙','湘','徽'].includes(r.cuisine) ? {鲁:'lu',川:'chuan',苏:'su',粤:'yue',闽:'min',浙:'zhe',湘:'xiang',徽:'hui'}[r.cuisine] : 'default');
+      const methodCls = 'badge-method-' + (['炒','炖','煮','拌','炸','烧','蒸','调','烤','焖','卤'].includes(r.cookingMethod) ? {炒:'chao',炖:'dun',煮:'zhu',拌:'ban',炸:'zha',烧:'shao',蒸:'zheng',调:'tiao',烤:'kao',焖:'men',卤:'lu'}[r.cookingMethod] : 'default');
+      const imgHtml = r.image
+        ? `<img class="card-img" src="${r.image}" alt="${r.name}" loading="lazy">`
+        : `<div class="card-img-placeholder">🍽️</div>`;
+      return `<div class="recipe-card" onclick="goToDetail('${r.id}')">
+        ${imgHtml}
+        <div class="card-body">
+          <div class="card-title">${r.name}</div>
+          <div class="badges">
+            <span class="badge ${cuisineCls}">${r.cuisine}</span>
+            <span class="badge ${methodCls}">${r.cookingMethod}</span>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+}
+
+// ==================== 菜谱详情页 ====================
+function goToDetail(id) {
+  currentRecipeId = id;
+  previousPage = 'list';
+  showPage('detailPage');
+  renderDetail();
+}
+
+function renderDetail() {
+  const r = DATA.recipes.find(rec => rec.id === currentRecipeId);
+  if (!r) { showToast('菜谱不存在'); goToMain(); return; }
+
+  const cuisineCls = 'badge-cuisine-' + (['鲁','川','苏','粤','闽','浙','湘','徽'].includes(r.cuisine) ? {鲁:'lu',川:'chuan',苏:'su',粤:'yue',闽:'min',浙:'zhe',湘:'xiang',徽:'hui'}[r.cuisine] : 'default');
+  const methodCls = 'badge-method-' + (['炒','炖','煮','拌','炸','烧','蒸','调','烤','焖','卤'].includes(r.cookingMethod) ? {炒:'chao',炖:'dun',煮:'zhu',拌:'ban',炸:'zha',烧:'shao',蒸:'zheng',调:'tiao',烤:'kao',焖:'men',卤:'lu'}[r.cookingMethod] : 'default');
+
+  const imgHtml = r.image
+    ? `<img class="detail-img" src="${r.image}" alt="${r.name}">`
+    : `<div class="detail-img-placeholder">🍽️</div>`;
+
+  const ingredientsHtml = r.ingredients && r.ingredients.length > 0
+    ? `<div class="detail-section">
+        <h4>🥩 主材用料</h4>
+        <table class="ingredient-table">
+          <tr><th>食材</th><th>用量</th><th>单位</th></tr>
+          ${r.ingredients.map(i => `<tr><td>${i.name}</td><td>${i.amount}</td><td>${i.unit}</td></tr>`).join('')}
+        </table>
+      </div>` : '';
+
+  const seasoningsHtml = r.seasonings && r.seasonings.length > 0
+    ? `<div class="detail-section">
+        <h4>🧂 调料佐料</h4>
+        <table class="ingredient-table">
+          <tr><th>调料</th><th>用量</th><th>单位</th></tr>
+          ${r.seasonings.map(s => `<tr><td>${s.name}</td><td>${s.amount}</td><td>${s.unit}</td></tr>`).join('')}
+        </table>
+      </div>` : '';
+
+  const stepsHtml = r.steps && r.steps.length > 0
+    ? `<div class="detail-section">
+        <h4>📝 烹饪步骤</h4>
+        <ul class="step-list">
+          ${r.steps.map((s,i) => `<li><span class="step-num">${i+1}</span><span class="step-text">${s}</span></li>`).join('')}
+        </ul>
+      </div>` : '';
+
+  const notesHtml = r.notes
+    ? `<div class="detail-section">
+        <h4>💡 小贴士</h4>
+        <p style="line-height:1.8;color:var(--text-light);">${r.notes}</p>
+      </div>` : '';
+
+  document.getElementById('detailCard').innerHTML = `
+    ${imgHtml}
+    <div class="detail-body">
+      <div class="detail-title-row">
+        <span class="detail-name">${r.name}</span>
+        <div class="badges">
+          <span class="badge ${cuisineCls}" style="font-size:14px;padding:6px 16px;">${r.cuisine}</span>
+          <span class="badge ${methodCls}" style="font-size:14px;padding:6px 16px;">${r.cookingMethod}</span>
+        </div>
+      </div>
+      <div class="detail-meta">
+        <div class="meta-row">
+          <span style="font-size:13px;color:var(--text-light);">📅 创建于 ${new Date(r.createdAt * 1000).toLocaleDateString('zh-CN')}</span>
+        </div>
+      </div>
+      ${ingredientsHtml}
+      ${seasoningsHtml}
+      ${stepsHtml}
+      ${notesHtml}
+    </div>
+    <div class="detail-actions">
+      <button class="btn-edit" onclick="goToEditRecipe('${r.id}')">✏️ 编辑菜谱</button>
+      <button class="btn-delete" onclick="deleteRecipe('${r.id}')">🗑️ 删除菜谱</button>
+    </div>
+  `;
+}
+
+function deleteRecipe(id) {
+  const r = DATA.recipes.find(rec => rec.id === id);
+  if (!r) return;
+  if (!confirm(`确定要删除「${r.name}」吗？\n此操作不可恢复哦～`)) return;
+  DATA.recipes = DATA.recipes.filter(rec => rec.id !== id);
+  saveRecipes(DATA.recipes);
+  showToast('已删除：' + r.name);
+  goToList(currentCategory || '热菜');
+}
+
+// ==================== 添加/编辑菜谱页 ====================
+function goToAddRecipe(category) {
+  editingRecipe = null;
+  previousPage = currentCategory ? 'list' : 'main';
+  showPage('formPage');
+  document.getElementById('formTitle').textContent = '添加菜谱' + (category ? ' · ' + category : '');
+  renderForm(category || '热菜');
+}
+
+function goToEditRecipe(id) {
+  const r = DATA.recipes.find(rec => rec.id === id);
+  if (!r) return;
+  editingRecipe = r;
+  previousPage = 'detail';
+  showPage('formPage');
+  document.getElementById('formTitle').textContent = '编辑菜谱 · ' + r.name;
+  renderForm(null, r);
+}
+
+function goBackFromForm() {
+  if (editingRecipe) {
+    goToDetail(editingRecipe.id);
+  } else if (currentCategory) {
+    goToList(currentCategory);
+  } else {
+    goToMain();
+  }
+}
+
+function renderForm(defaultCategory, recipe) {
+  const isEdit = !!recipe;
+  const r = recipe || { category: defaultCategory, cuisine:'', cookingMethod:'', name:'', image:'',
+    ingredients:[{name:'',amount:'',unit:''}], seasonings:[{name:'',amount:'',unit:''}],
+    steps:[''], notes:'' };
+
+  document.getElementById('formCard').innerHTML = `
+    <form id="recipeForm" onsubmit="saveRecipe(event)">
+      <!-- 分类 -->
+      <div class="form-row">
+        <div class="form-group">
+          <label><span class="required">*</span> 分类</label>
+          <select id="f_category">
+            ${DATA.categories.map(c => `<option value="${c}" ${r.category===c?'selected':''}>${c}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group">
+          <label><span class="required">*</span> 菜谱名称</label>
+          <input type="text" id="f_name" value="${r.name}" placeholder="如：宫保鸡丁" required>
+        </div>
+      </div>
+
+      <!-- 菜系和烹饪方式 -->
+      <div class="form-row">
+        <div class="form-group">
+          <label>菜系</label>
+          <input type="text" id="f_cuisine" value="${r.cuisine}" placeholder="如：鲁、川、苏、粤..." maxlength="6">
+        </div>
+        <div class="form-group">
+          <label>烹饪方式</label>
+          <input type="text" id="f_method" value="${r.cookingMethod}" placeholder="如：炒、炖、煮、拌..." maxlength="4">
+        </div>
+      </div>
+
+      <!-- 图片上传 -->
+      <div class="form-group">
+        <label>🖼️ 菜谱图片</label>
+        <div class="image-upload-area" id="imageUploadArea" onclick="document.getElementById('f_image_input').click()">
+          ${r.image
+            ? `<img src="${r.image}" alt="预览"><p>点击更换图片</p>`
+            : `<div class="upload-icon">📷</div><p>点击上传菜谱图片（可选）</p>`}
+        </div>
+        <input type="file" id="f_image_input" accept="image/*" style="display:none" onchange="handleImageUpload(event)">
+        <input type="hidden" id="f_image_data" value="${r.image || ''}">
+        ${r.image ? `<button type="button" class="add-item-btn" style="margin-top:8px;color:#e74c3c;border-color:#e74c3c;" onclick="removeImage()">移除图片</button>` : ''}
+      </div>
+
+      <!-- 主材 -->
+      <div class="form-group">
+        <label>🥩 主材用料</label>
+        <div class="dynamic-list" id="ingredientsList">
+          ${(r.ingredients||[{name:'',amount:'',unit:''}]).map((ing,i) => `
+            <div class="list-item">
+              <input type="text" placeholder="食材名称" value="${ing.name}" data-idx="${i}" data-field="name" style="flex:2;">
+              <input type="text" placeholder="用量" value="${ing.amount}" data-idx="${i}" data-field="amount" style="flex:1;">
+              <input type="text" placeholder="单位" value="${ing.unit}" data-idx="${i}" data-field="unit" style="flex:1;">
+              <button type="button" class="item-remove" onclick="removeListItem(this,'ingredientsList')">×</button>
+            </div>
+          `).join('')}
+        </div>
+        <button type="button" class="add-item-btn" onclick="addIngredient()">＋ 添加食材</button>
+      </div>
+
+      <!-- 调料 -->
+      <div class="form-group">
+        <label>🧂 调料佐料</label>
+        <div class="dynamic-list" id="seasoningsList">
+          ${(r.seasonings||[{name:'',amount:'',unit:''}]).map((s,i) => `
+            <div class="list-item">
+              <input type="text" placeholder="调料名称" value="${s.name}" data-idx="${i}" data-field="name" style="flex:2;">
+              <input type="text" placeholder="用量" value="${s.amount}" data-idx="${i}" data-field="amount" style="flex:1;">
+              <input type="text" placeholder="单位" value="${s.unit}" data-idx="${i}" data-field="unit" style="flex:1;">
+              <button type="button" class="item-remove" onclick="removeListItem(this,'seasoningsList')">×</button>
+            </div>
+          `).join('')}
+        </div>
+        <button type="button" class="add-item-btn" onclick="addSeasoning()">＋ 添加调料</button>
+      </div>
+
+      <!-- 烹饪步骤 -->
+      <div class="form-group">
+        <label>📝 烹饪步骤</label>
+        <div class="dynamic-list" id="stepsList">
+          ${(r.steps||['']).map((step,i) => `
+            <div class="list-item">
+              <span style="width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0;">${i+1}</span>
+              <input type="text" placeholder="第${i+1}步..." value="${step}" style="flex:1;">
+              <button type="button" class="item-remove" onclick="removeListItem(this,'stepsList');renumSteps()">×</button>
+            </div>
+          `).join('')}
+        </div>
+        <button type="button" class="add-item-btn" onclick="addStep()">＋ 添加步骤</button>
+      </div>
+
+      <!-- 小贴士 -->
+      <div class="form-group">
+        <label>💡 烹饪小贴士</label>
+        <textarea id="f_notes" placeholder="可以记录一些烹饪心得、注意事项...">${r.notes||''}</textarea>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn-cancel" onclick="goBackFromForm()">取消</button>
+        <button type="submit" class="btn-save">💾 ${isEdit ? '保存修改' : '添加菜谱'}</button>
+      </div>
+    </form>
+  `;
+}
+
+// ==================== 表单动态列表操作 ====================
+function addIngredient() {
+  const list = document.getElementById('ingredientsList');
+  const idx = list.children.length;
+  const div = document.createElement('div'); div.className = 'list-item';
+  div.innerHTML = `
+    <input type="text" placeholder="食材名称" style="flex:2;">
+    <input type="text" placeholder="用量" style="flex:1;">
+    <input type="text" placeholder="单位" style="flex:1;">
+    <button type="button" class="item-remove" onclick="removeListItem(this,'ingredientsList')">×</button>
+  `;
+  list.appendChild(div);
+}
+
+function addSeasoning() {
+  const list = document.getElementById('seasoningsList');
+  const div = document.createElement('div'); div.className = 'list-item';
+  div.innerHTML = `
+    <input type="text" placeholder="调料名称" style="flex:2;">
+    <input type="text" placeholder="用量" style="flex:1;">
+    <input type="text" placeholder="单位" style="flex:1;">
+    <button type="button" class="item-remove" onclick="removeListItem(this,'seasoningsList')">×</button>
+  `;
+  list.appendChild(div);
+}
+
+function addStep() {
+  const list = document.getElementById('stepsList');
+  const idx = list.children.length;
+  const div = document.createElement('div'); div.className = 'list-item';
+  div.innerHTML = `
+    <span style="width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0;">${idx+1}</span>
+    <input type="text" placeholder="第${idx+1}步..." style="flex:1;">
+    <button type="button" class="item-remove" onclick="removeListItem(this,'stepsList');renumSteps()">×</button>
+  `;
+  list.appendChild(div);
+}
+
+function removeListItem(btn, listId) {
+  const list = document.getElementById(listId);
+  if (list && list.children.length > 1) {
+    btn.closest('.list-item').remove();
+    if (listId === 'stepsList') renumSteps();
+  }
+}
+
+function renumSteps() {
+  const list = document.getElementById('stepsList');
+  if (!list) return;
+  Array.from(list.children).forEach((item, i) => {
+    const span = item.querySelector('span');
+    if (span) span.textContent = i + 1;
+    const input = item.querySelector('input');
+    if (input) input.placeholder = '第' + (i+1) + '步...';
+  });
+}
+
+// ==================== 图片上传 ====================
+function handleImageUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) {
+    showToast('⚠️ 图片不能超过 5MB 哦～'); return;
+  }
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    document.getElementById('f_image_data').value = e.target.result;
+    const area = document.getElementById('imageUploadArea');
+    area.innerHTML = `<img src="${e.target.result}" alt="预览"><p>点击更换图片</p>`;
+    // 添加移除按钮
+    let rmBtn = area.nextElementSibling;
+    while (rmBtn && rmBtn.tagName !== 'BUTTON') rmBtn = rmBtn.nextElementSibling;
+    if (!rmBtn || rmBtn.textContent.indexOf('移除') === -1) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'add-item-btn';
+      btn.style.cssText = 'margin-top:8px;color:#e74c3c;border-color:#e74c3c;';
+      btn.textContent = '移除图片';
+      btn.onclick = removeImage;
+      area.parentNode.insertBefore(btn, area.nextSibling);
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeImage() {
+  document.getElementById('f_image_data').value = '';
+  document.getElementById('f_image_input').value = '';
+  const area = document.getElementById('imageUploadArea');
+  area.innerHTML = `<div class="upload-icon">📷</div><p>点击上传菜谱图片（可选）</p>`;
+  // Remove the remove button
+  const rmBtn = area.nextElementSibling;
+  if (rmBtn && rmBtn.tagName === 'BUTTON' && rmBtn.textContent.indexOf('移除') !== -1) {
+    rmBtn.remove();
+  }
+}
+
+// ==================== 保存菜谱 ====================
+function saveRecipe(event) {
+  event.preventDefault();
+
+  const name = document.getElementById('f_name').value.trim();
+  const category = document.getElementById('f_category').value;
+  const cuisine = document.getElementById('f_cuisine').value.trim();
+  const method = document.getElementById('f_method').value.trim();
+  const image = document.getElementById('f_image_data').value;
+  const notes = document.getElementById('f_notes').value.trim();
+
+  // 收集食材
+  const ingredients = [];
+  document.querySelectorAll('#ingredientsList .list-item').forEach(item => {
+    const inputs = item.querySelectorAll('input');
+    const nameVal = inputs[0].value.trim();
+    if (nameVal) {
+      ingredients.push({ name: nameVal, amount: inputs[1].value.trim(), unit: inputs[2].value.trim() });
+    }
+  });
+
+  // 收集调料
+  const seasonings = [];
+  document.querySelectorAll('#seasoningsList .list-item').forEach(item => {
+    const inputs = item.querySelectorAll('input');
+    const nameVal = inputs[0].value.trim();
+    if (nameVal) {
+      seasonings.push({ name: nameVal, amount: inputs[1].value.trim(), unit: inputs[2].value.trim() });
+    }
+  });
+
+  // 收集步骤
+  const steps = [];
+  document.querySelectorAll('#stepsList .list-item input').forEach(input => {
+    const val = input.value.trim();
+    if (val) steps.push(val);
+  });
+
+  if (editingRecipe) {
+    // 编辑模式
+    const idx = DATA.recipes.findIndex(r => r.id === editingRecipe.id);
+    if (idx >= 0) {
+      DATA.recipes[idx] = {
+        ...DATA.recipes[idx],
+        name, category, cuisine: cuisine || '自定义',
+        cookingMethod: method || '烹饪', image, ingredients, seasonings, steps, notes
+      };
+      saveRecipes(DATA.recipes);
+      showToast('✅ 菜谱已更新：' + name);
+      goToDetail(editingRecipe.id);
+    }
+  } else {
+    // 添加模式
+    const newRecipe = {
+      id: genId(),
+      name, category,
+      cuisine: cuisine || '自定义',
+      cookingMethod: method || '烹饪',
+      image, ingredients, seasonings, steps, notes,
+      createdAt: Math.floor(Date.now() / 1000)
+    };
+    DATA.recipes.push(newRecipe);
+    saveRecipes(DATA.recipes);
+    showToast('🎉 新菜谱已添加：' + name);
+    goToList(category);
+  }
+}
+
+// ==================== 导航辅助 ====================
+function goToMain() {
+  showPage('mainPage');
+  renderCategories();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ==================== 键盘快捷键 ====================
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') {
+    const modal = document.getElementById('nameModal');
+    if (modal.classList.contains('show')) {
+      saveName();
+    }
+  }
+  if (e.key === 'Escape') {
+    const modal = document.getElementById('nameModal');
+    if (modal.classList.contains('show')) {
+      closeNameModal();
+    }
+  }
+});
+
+// ==================== 初始化 ====================
+function init() {
+  updateWelcome();
+  renderCategories();
+
+  // 首次访问自动弹出名字输入框
+  if (!DATA.user || !DATA.user.name) {
+    setTimeout(() => openNameModal(), 600);
+  }
+}
+
+init();
+</script>
+</body>
+</html>
